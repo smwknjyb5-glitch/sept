@@ -54,14 +54,17 @@ button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
 <script>
 const N=7,W=1536,H=1024;
 // كل منطقة: [س, ص, نصف القطر] في الصورة اليسرى؛ الصورة اليمنى = س + الإزاحة
-// 1: مديرية المؤسسة — 2: طابور البطاطا — 3: القسم — 4: المكتب
+// 1: مديرية المؤسسة — 2: طابور البطاطا — 3: القسم — 4: المكتب — 5: المحكمة
+// عدد الاختلافات المطلوب = 7، أو عدد المناطق إن كان أقل
 const L=[
 {src:"1.png",off:768,z:[[178,400,65],[228,540,55],[70,465,45],[312,455,40],[498,560,60],[592,320,60],[700,660,70],[152,768,50],[266,775,45],[642,797,40]]},
 {src:"2.png",off:768,z:[[215,310,95],[500,320,55],[670,320,55],[60,520,60],[290,670,70],[418,650,55],[405,800,45],[510,455,45],[545,620,55],[640,560,55],[725,775,45],[140,780,60],[137,920,60]]},
 {src:"3.png",off:768,z:[[190,480,60],[275,520,45],[455,360,70],[660,330,70],[660,485,55],[90,740,70],[90,940,60],[425,690,35],[330,870,70],[635,840,55],[735,585,30],[27,410,30]]},
-{src:"4.png",off:769,z:[[100,330,75],[390,360,110],[660,360,70],[275,540,50],[410,720,65],[655,755,30],[665,600,95],[100,915,50],[311,890,45],[655,935,55]]}
+{src:"4.png",off:769,z:[[100,330,75],[390,360,110],[660,360,70],[275,540,50],[410,720,65],[655,755,30],[665,600,95],[100,915,50],[311,890,45],[655,935,55]]},
+{src:"5.png",off:767,z:[[170,320,75],[157,515,42],[680,450,80],[200,745,40],[95,840,55],[665,840,100]]}
 ];
 let lv=0,found=[],won=false;
+const need=()=>Math.min(N,L[lv].z.length);
 const $=id=>document.getElementById(id),svg=$("svg"),NS="http://www.w3.org/2000/svg";
 function circ(x,y,r,c){const e=document.createElementNS(NS,"circle");e.setAttribute("cx",x);e.setAttribute("cy",y);e.setAttribute("r",r);e.setAttribute("class",c);svg.appendChild(e);return e}
 function mark(i,c){const [x,y,r]=L[lv].z[i],o=L[lv].off;circ(x,y,r+8,c);circ(x+o,y,r+8,c)}
@@ -70,9 +73,9 @@ function draw(){
   $("tabs").innerHTML="";
   L.forEach((_,i)=>{const b=document.createElement("button");b.textContent="الصورة "+(i+1);b.className=i===lv?"on":"alt";b.onclick=()=>load(i);$("tabs").appendChild(b)});
   $("stars").innerHTML="";
-  for(let i=0;i<N;i++){const s=document.createElement("span");s.textContent="⭐";if(i<found.length)s.className="f";$("stars").appendChild(s)}
+  for(let i=0;i<need();i++){const s=document.createElement("span");s.textContent="⭐";if(i<found.length)s.className="f";$("stars").appendChild(s)}
 }
-function load(i){lv=i;found=[];won=false;svg.innerHTML="";$("img").src=L[i].src;say("المس أي اختلاف تراه في إحدى الصورتين");draw()}
+function load(i){lv=i;found=[];won=false;svg.innerHTML="";$("img").src=L[i].src;document.querySelector("h1 b").textContent=need();say("المس أي اختلاف تراه في إحدى الصورتين");draw()}
 svg.addEventListener("click",e=>{
   if(won)return;
   const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
@@ -80,8 +83,8 @@ svg.addEventListener("click",e=>{
   const i=L[lv].z.findIndex((z,k)=>!found.includes(k)&&Math.hypot(lx-z[0],y-z[1])<=z[2]*1.15);
   if(i>=0){
     found.push(i);mark(i,"ok");svg.querySelectorAll(".hint").forEach(h=>h.remove());draw();
-    if(found.length>=N){won=true;say("🎉 أحسنت! وجدت الاختلافات السبعة","#1d8f58")}
-    else say("✔ ممتاز! بقي "+(N-found.length),"#1d8f58");
+    if(found.length>=need()){won=true;say("🎉 أحسنت! وجدت كل الاختلافات ("+need()+")","#1d8f58")}
+    else say("✔ ممتاز! بقي "+(need()-found.length),"#1d8f58");
   }else{
     const a=document.createElementNS(NS,"path");a.setAttribute("d",`M${x-22} ${y-22}L${x+22} ${y+22}M${x+22} ${y-22}L${x-22} ${y+22}`);a.setAttribute("class","no");svg.appendChild(a);
     setTimeout(()=>a.remove(),600);say("✘ ليس هنا، حاول مرة أخرى","#e5484d");
